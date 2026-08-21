@@ -1,0 +1,33 @@
+/* 自訂微調樣式 (針對手機觸控與視覺) */
+body {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.active\:scale-98:active {
+    transform: scale(0.98);
+}
+
+/* 發票卡片陰影與過渡效果 */
+.invoice-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.invoice-card:active {
+    transform: translateY(1px);
+}
+
+/* 滾動條美化 */
+::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}

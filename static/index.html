@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>統一發票 8 模 × 4 聯即時檢查確認系統</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col font-sans pb-16">
+
+    <!-- 頂部導航 -->
+    <header class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-clipboard-check text-2xl text-yellow-300"></i>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">發票 8 模檢查確認</h1>
+                    <p class="text-xs text-blue-200">即拍即顯 · 支援單獨補拍與重新批次</p>
+                </div>
+            </div>
+            
+            <!-- 重新拍攝全新批次按鈕 -->
+            <button id="btnHeaderResetAll" class="text-xs bg-rose-600/90 hover:bg-rose-600 active:scale-95 px-2.5 py-1.5 rounded-xl text-white font-bold border border-rose-400/40 shadow-sm flex items-center transition">
+                <i class="fa-solid fa-rotate-right mr-1"></i>重拍新批次
+            </button>
+        </div>
+    </header>
+
+    <!-- 主內容容器 -->
+    <main class="max-w-xl mx-auto w-full px-4 pt-4 flex-1 flex flex-col space-y-4">
+        
+        <!-- 即時異常警示橫幅 -->
+        <div id="realtimeAlertBanner" class="hidden bg-rose-600 text-white p-3.5 rounded-2xl shadow-lg border border-rose-400 flex items-center justify-between animate-bounce">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-triangle-exclamation text-2xl text-yellow-300"></i>
+                <div>
+                    <h3 class="text-sm font-bold">⚠️ 即時警示：發現號碼不一致！</h3>
+                    <p id="realtimeAlertText" class="text-xs text-rose-100 mt-0.5"></p>
+                </div>
+            </div>
+            <button onclick="document.getElementById('realtimeAlertBanner').classList.add('hidden')" class="text-white/80 hover:text-white text-xs">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+        </div>
+
+        <!-- 聯次切換標籤列 (第 1 聯 ~ 第 4 聯) -->
+        <section class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+            <div class="flex items-center justify-between mb-2 px-1">
+                <span class="text-xs font-bold text-slate-600">
+                    <i class="fa-solid fa-copy mr-1 text-indigo-600"></i>拍攝聯次進度 (共 4 聯)
+                </span>
+                <span id="totalSummaryBadge" class="text-xs text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">
+                    已辨識 0 / 32 張
+                </span>
+            </div>
+            
+            <!-- 4 聯切換按鈕 -->
+            <div class="grid grid-cols-4 gap-2" id="sheetTabGrid">
+                <!-- 動態注入第 1~4 聯切換按鈕 -->
+            </div>
+        </section>
+
+        <!-- 當前聯次拍攝操作區塊 -->
+        <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4 text-center">
+            <div class="flex items-center justify-between">
+                <div class="text-left">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center">
+                        <span id="currentSheetTitle" class="text-indigo-600 mr-1.5">【第 1 聯】</span>
+                        <span id="currentMoldPrompt" class="text-slate-700">準備拍 模 1</span>
+                    </h2>
+                    <p class="text-xs text-slate-400">雙邊濾波消底紋 · 即拍即顯號碼 · 支援隨時補拍</p>
+                </div>
+                <span id="currentSheetCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                    已拍 0 / 8 模
+                </span>
+            </div>
+
+            <!-- 啟動全螢幕連拍相機主按鈕 -->
+            <button id="btnOpenContinuousCamera" class="w-full py-4 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-2xl font-bold shadow-lg hover:shadow-xl active:scale-98 transition flex items-center justify-center space-x-3 text-base">
+                <i class="fa-solid fa-expand text-2xl text-yellow-300 animate-pulse"></i>
+                <span id="btnCameraText">📷 開啟號碼小框連拍相機</span>
+            </button>
+
+            <!-- 當前聯次 8 模卡槽即時狀態網格 -->
+            <div class="space-y-1.5 text-left">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold text-slate-600">當前聯次 8 模即時狀態 (點擊卡片可單獨補拍)：</span>
+                    <button id="btnClearCurrentSheet" class="text-xs text-rose-500 hover:text-rose-700 font-medium">
+                        清空當前聯
+                    </button>
+                </div>
+                <div id="currentSheetPreview" class="grid grid-cols-4 gap-2">
+                    <!-- 8 個模組卡槽 -->
+                </div>
+            </div>
+
+            <!-- 操作按鈕群 -->
+            <div class="space-y-2 pt-1">
+                <!-- 執行檢查確認按鈕 -->
+                <button id="btnStartCompare" class="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl font-bold shadow-md hover:from-emerald-700 hover:to-teal-700 active:scale-98 transition flex items-center justify-center space-x-2 text-base">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span>🔍 執行 8 模檢查確認</span>
+                </button>
+
+                <!-- 重設全新批次按鈕 -->
+                <button id="btnResetAllBatch" class="w-full py-2.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 rounded-xl font-bold border border-slate-200 hover:border-rose-200 active:scale-98 transition flex items-center justify-center space-x-1.5 text-xs">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>🔄 清空全部，重新拍攝全新批次</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 檢查確認結果總體清單 -->
+        <section id="resultSection" class="hidden space-y-4">
+            
+            <!-- 總體檢查確認狀態卡 -->
+            <div id="summaryCard" class="p-5 rounded-2xl shadow-md border text-white transition-all">
+                <div class="flex items-start space-x-3">
+                    <div id="statusIcon" class="text-3xl mt-0.5"></div>
+                    <div class="flex-1">
+                        <h2 id="statusTitle" class="text-lg font-bold"></h2>
+                        <p id="statusDesc" class="text-xs mt-1 opacity-95 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8 模各模明細結果列表 -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-sm font-bold text-slate-700">8 模檢查確認明細 (支援單獨補拍錯誤聯)</h3>
+                    <button id="btnExportCsv" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100">
+                        <i class="fa-solid fa-file-csv mr-1"></i>匯出檢查確認表
+                    </button>
+                </div>
+                
+                <div id="moldResultCards" class="space-y-3">
+                    <!-- 動態注入各模檢查確認結果卡片 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 📷 全螢幕連續拍攝 HUD 鏡頭 (相機畫面永不中斷 + 即時辨識回饋) -->
+    <div id="cameraModal" class="fixed inset-0 bg-black z-50 hidden flex flex-col justify-between select-none">
+        
+        <!-- 頂部 HUD 狀態列 -->
+        <div class="p-3.5 flex flex-col space-y-2 z-20 text-white bg-gradient-to-b from-black/90 to-transparent">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                    <span id="hudTargetLabel" class="text-sm font-bold text-yellow-300">
+                        正在連拍：第 1 聯 · 模 1 (1/8)
+                    </span>
+                </div>
+                <button id="btnCloseCamera" class="bg-white/20 hover:bg-white/30 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center space-x-1">
+                    <span>關閉相機</span>
+                    <i class="fa-solid fa-xmark ml-1"></i>
+                </button>
+            </div>
+
+            <!-- 剛拍辨識即時懸浮回饋 Pill -->
+            <div id="hudLiveResultPill" class="hidden self-center text-xs font-bold px-3 py-1 rounded-full shadow transition-all duration-200">
+            </div>
+        </div>
+
+        <!-- 即時鏡頭視訊 + 號碼專用小取景框 Overlay -->
+        <div class="relative flex-1 flex items-center justify-center overflow-hidden bg-black">
+            <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            
+            <!-- 號碼專用精準小取景框 (高亮綠框) -->
+            <div id="targetBox" class="absolute border-2 border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.7)] pointer-events-none transition-all duration-150" style="width: 78%; height: 80px;">
+                <div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-emerald-500 text-slate-950 text-[10px] font-bold px-2 py-0.5 rounded shadow whitespace-nowrap">
+                    請將號碼對準此小框 (如 TT 49351999)
+                </div>
+                <div class="absolute -top-1 -left-1 w-3.5 h-3.5 border-t-2 border-l-2 border-yellow-400"></div>
+                <div class="absolute -top-1 -right-1 w-3.5 h-3.5 border-t-2 border-r-2 border-yellow-400"></div>
+                <div class="absolute -bottom-1 -left-1 w-3.5 h-3.5 border-b-2 border-l-2 border-yellow-400"></div>
+                <div class="absolute -bottom-1 -right-1 w-3.5 h-3.5 border-b-2 border-r-2 border-yellow-400"></div>
+            </div>
+
+            <!-- 拍照閃光動畫層 -->
+            <div id="shutterFlash" class="absolute inset-0 bg-white opacity-0 pointer-events-none transition-opacity duration-100"></div>
+        </div>
+
+        <!-- 底部連續拍攝控制器 -->
+        <div class="p-5 bg-gradient-to-t from-black via-black/95 to-transparent flex flex-col items-center justify-center space-y-2 z-20">
+            <div id="hudSnapHint" class="text-xs text-emerald-400 font-bold bg-black/60 px-3 py-1 rounded-full border border-emerald-500/30">
+                對準後按快門 ➜ 拍完自動跳下一模
+            </div>
+
+            <!-- 大快門按鈕 -->
+            <button id="btnCaptureSnap" class="w-20 h-20 bg-white border-4 border-emerald-500 rounded-full flex items-center justify-center active:scale-90 shadow-2xl transition">
+                <div class="w-14 h-14 bg-emerald-500 rounded-full flex items-center justify-center text-white text-2xl shadow-inner">
+                    <i class="fa-solid fa-camera"></i>
+                </div>
+            </button>
+
+            <span id="hudShutterBtnLabel" class="text-xs text-slate-300 font-bold">
+                拍攝【模 1】
+            </span>
+        </div>
+    </div>
+
+    <!-- 圖片放大檢視 Modal -->
+    <div id="imageModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+        <div class="relative max-w-lg w-full bg-slate-900 rounded-2xl overflow-hidden shadow-2xl">
+            <button id="btnCloseImageModal" class="absolute top-3 right-3 text-white bg-slate-800/80 hover:bg-slate-700 w-8 h-8 rounded-full flex items-center justify-center z-10">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="p-2 flex items-center justify-center max-h-[75vh] overflow-auto">
+                <img id="modalImg" src="" alt="發票放大" class="max-h-[70vh] object-contain rounded-lg">
+            </div>
+            <div id="modalInfo" class="p-3 bg-slate-800 text-white text-xs space-y-1"></div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
